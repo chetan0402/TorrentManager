@@ -3,7 +3,7 @@ module github.com/chetan0402/TorrentManager
 go 1.27.3
 
 require (
-	github.com/chetan0402/SpotRay-go v0.0.0-20261128045726-a32deb969e36
+	github.com/chetan0402/SpotRay-go v0.0.0-20261206144814-8f8e79d62025
 	github.com/gen2brain/raylib-go/raylib v0.63.0
 )
 

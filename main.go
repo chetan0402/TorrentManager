@@ -71,6 +71,13 @@ func setSharingLimits(hash string, ratio float32, active int, inactive int) {
 	}
 }
 
+var mainState = spotraygo.State{
+	Keybinds:      map[int32]func(*spotraygo.App){},
+	Font:          FONT,
+	SearchTerm:    "",
+	SelectedIndex: 0,
+}
+
 func getMainState() *spotraygo.State {
 	torrents := getTorrents()
 	if SORTBYACTIVETIME {
@@ -96,49 +103,43 @@ func getMainState() *spotraygo.State {
 		opts[i].Key = torrents[i].Hash
 		opts[i].Value = fmt.Sprintf("%-100.100s|%.3f|%s", torrents[i].Name, torrents[i].SeedRatio, formatDuration(torrents[i].eta))
 	}
-	return &spotraygo.State{
-		Options: opts,
-		Keybinds: map[int32]func(*spotraygo.App){
-			rl.KeyTab: func(a *spotraygo.App) {
-				SORTBYACTIVETIME = !SORTBYACTIVETIME
-				a.SetState(getMainState())
-			},
-			rl.KeyRight: func(a *spotraygo.App) {
-				k := a.GetSelectedKey()
-				if k == "" {
-					return
-				}
-				for i := range torrents {
-					if torrents[i].Hash == k {
-						a.SetState(getInfoState(k, torrents[i].Name, torrents[i].MaxRatio, torrents[i].MaxSeedingTime))
-						return
-					}
-				}
-				panic("didn't find the hash in list")
-			},
-			rl.KeyEnter: func(a *spotraygo.App) {
-				k := a.GetSelectedKey()
-				if k == "" {
-					return
-				}
-				for i := range torrents {
-					if torrents[i].Hash == k {
-						cmd := exec.Command("xdg-open", torrents[i].ContentPath)
-						cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-						cmd.Stdin = nil
-						cmd.Stdout = nil
-						cmd.Stderr = nil
-						cmd.Start()
-						os.Exit(0)
-					}
-				}
-				panic("didn't find the hash in list")
-			},
-		},
-		Font:          FONT,
-		SearchTerm:    "",
-		SelectedIndex: 0,
+	mainState.Options = opts
+	mainState.Keybinds[rl.KeyTab] = func(a *spotraygo.App) {
+		SORTBYACTIVETIME = !SORTBYACTIVETIME
+		a.SetState(getMainState())
 	}
+	mainState.Keybinds[rl.KeyRight] = func(a *spotraygo.App) {
+		k := a.GetSelectedKey()
+		if k == "" {
+			return
+		}
+		for i := range torrents {
+			if torrents[i].Hash == k {
+				a.SetState(getInfoState(k, torrents[i].Name, torrents[i].MaxRatio, torrents[i].MaxSeedingTime))
+				return
+			}
+		}
+		panic("didn't find the hash in list")
+	}
+	mainState.Keybinds[rl.KeyEnter] = func(a *spotraygo.App) {
+		k := a.GetSelectedKey()
+		if k == "" {
+			return
+		}
+		for i := range torrents {
+			if torrents[i].Hash == k {
+				cmd := exec.Command("xdg-open", torrents[i].ContentPath)
+				cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+				cmd.Stdin = nil
+				cmd.Stdout = nil
+				cmd.Stderr = nil
+				cmd.Start()
+				os.Exit(0)
+			}
+		}
+		panic("didn't find the hash in list")
+	}
+	return &mainState
 }
 
 func getInfoState(hash string, name string, ratio float32, active int) *spotraygo.State {

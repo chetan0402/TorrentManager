@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"syscall"
+	"time"
 
 	spotraygo "github.com/chetan0402/SpotRay-go"
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -36,6 +37,7 @@ type Torrent struct {
 	MaxSeedingTime      int     `json:"max_seeding_time"`
 	SeedingTime         int     `json:"seeding_time"`
 	ContentPath         string  `json:"content_path"`
+	AddedOn             int64   `json:"added_on"`
 	eta                 int     // in seconds
 }
 
@@ -50,8 +52,9 @@ func getTorrents() []Torrent {
 	if err := json.UnmarshalRead(resp.Body, &torrents); err != nil {
 		panic(err)
 	}
+	ts := time.Now().Unix()
 	for i, v := range torrents {
-		torrents[i].eta = min(int((float32(v.TimeActive)/(v.SeedRatio+1e-9))*(1-v.SeedRatio)), 60*v.MaxSeedingTime-v.SeedingTime)
+		torrents[i].eta = min(int((float32(ts-v.AddedOn)/(v.SeedRatio+1e-9))*(1-v.SeedRatio)), 60*v.MaxSeedingTime-v.SeedingTime)
 	}
 	return torrents
 }
